@@ -1,0 +1,117 @@
+# MuleTrace India
+
+Finds groups of linked "mule" accounts in payment data, then follows a reported fraud payment and shows **which accounts to check first to recover the most money**.
+
+Built by Team Envisioners for GDG DIT × Incursion 2027, Track 2 (Firewall Zero), problem FZ-2.
+
+![The money trail for one reported payment](docs/trail.jpg)
+
+> Every result is a **potential risk for human review**. It is not proof of wrongdoing, and the score is not a probability of fraud. MuleTrace never blocks or freezes an account.
+
+## What it does
+
+| Step | What you see |
+|---|---|
+| Load | Upload CSV or JSON. The app checks columns, times, amounts and duplicates, and reports every row it removes. |
+| Find rings | Linked accounts are grouped, with the reason for each link: shared source, shared destination, shared device, money loop or close timing. |
+| Follow the money | Replay a reported payment hop by hop and see what each account is estimated to still hold. |
+| Decide | Accounts are ranked by money still present, with a low to high range. Accounts that look ordinary are marked "notify only". |
+| Explain | Every score is a list of reasons with points, including reasons that lower it. The "Cleared" list shows honest accounts that looked unusual but were not flagged. |
+| Act | Save a case, add notes and export PDF, CSV or GraphML. |
+| Improve | Mark accounts as "Needs action" or "Looks ordinary". The app suggests rule changes, and you choose whether to apply them. |
+
+## Results
+
+Measured on 12 synthetic datasets (2,27,738 payments, 868 mule accounts) that were not used for tuning.
+
+| | MuleTrace | Simple rule |
+|---|---|---|
+| Precision | **99.7%** | 35.5% |
+| Recall | **84.9%** | 53.9% |
+| False-alert rate | **0.02%** (2 accounts) | 7.4% (851 accounts) |
+
+- 166 of 168 rings found, and no victim was flagged.
+- Checking the top 3 accounts on our list covers **87.6%** of the money still recoverable. Checking only the first account covers 16.7%.
+- **Hard case:** when mules keep back 22 to 45% of the money and wait 6 to 22 hours at each step, recall falls to 59.6% and 124 of 168 rings are found.
+
+We generated this data ourselves, so expect lower numbers on real bank data. The simple rule flags an account that sends on 80% of a ₹10,000+ credit within an hour, or deals with 8 or more accounts in a day. Reproduce the table with `python -m muletrace.evaluate` (about 20 seconds). How the data was made and split is in [docs/DATA.md](docs/DATA.md).
+
+## Run it
+
+You need Python 3.12 and Node.js 20.9 or newer.
+
+```bash
+git clone https://github.com/AeroSalu/muletrace-india.git
+cd muletrace-india
+
+# 1. Build the web pages
+cd frontend
+npm ci
+npm run build
+
+# 2. Start the app
+cd ../backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS or Linux
+pip install -r requirements.txt
+python -m uvicorn muletrace.app:app --port 8000
+```
+
+Open http://localhost:8000. The demo data loads by itself. API docs are at http://localhost:8000/docs.
+
+With Docker: `docker build -t muletrace . && docker run -p 8000:8000 muletrace`
+
+**Database.** Cases are saved in a local SQLite file by default. To use PostgreSQL (for example Neon), set the `DATABASE_URL` environment variable.
+
+**Tests.** `pip install -r requirements-dev.txt`, then `python -m pytest` in `backend`.
+
+## Load your own data
+
+Open the **Data** tab. Only the payments file is required.
+
+| File | Columns |
+|---|---|
+| Payments | sender, receiver, amount, time (optional: id, channel) |
+| Accounts | account id (optional: bank, opened on, opening balance) |
+| Devices | account id, device id |
+| Reports | payment id, reported at |
+
+Common names such as `from_account`, `target`, `nameOrig` and `timestamp` are recognised. Sample files are in [`data/demo`](data/demo). Fraud labels, if present, are never used for scoring. Please upload synthetic data only.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[CSV or JSON] --> B[FastAPI: checks and cleaning]
+  B --> C[Time-ordered payments: pandas]
+  C --> D[Six warning signs + ordinary-use checks]
+  D --> E[Score 0 to 100 with reasons]
+  E --> F[Ring finder: NetworkX]
+  E --> G[Money tracer: three accounting rules]
+  F --> H[Analyst screens: Next.js, Cytoscape.js]
+  G --> H
+  H --> I[(PostgreSQL or SQLite: cases, feedback)]
+  H --> J[PDF, CSV, GraphML]
+  H -. feedback .-> D
+```
+
+**Warning signs (points):** fast pass-through (34), linked to other alerts (30), split or collect (20), money loop (18), shared device (16), change from own history (12).
+
+**Safeguards:** one kind of evidence alone can never leave the Low band, and High needs three kinds. Known counterparties, steady activity, normal volume, paying an established business and having reported a loss all lower the score.
+
+**Tracing.** Once stolen money mixes with other money, no single answer is right. We run three standard rules side by side (pro rata, first in first out, last in first out) and show the range. In every test, money traced plus cash withdrawn equals the reported amount.
+
+| Folder | Contents |
+|---|---|
+| `backend/muletrace` | `ingest` (files), `detect` (scores), `rings`, `trace`, `generator` (test data), `evaluate`, `store`, `exports`, `app` (API) |
+| `frontend` | Next.js and TypeScript screens |
+| `docs` | Project details, data notes and evaluation results |
+
+## Limits
+
+- Tested on synthetic data only. The rules and points are starting values.
+- It scores a whole file at once. It is not connected to live bank or UPI systems.
+- Balances are estimates. When a file has no opening balances, the smallest possible balance is assumed.
+- The largest file accepted is 3,00,000 payments or 25 MB.
+- There are no user accounts. A random id in the browser keeps each visitor's cases apart, so do not store real customer data.

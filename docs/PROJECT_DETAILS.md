@@ -1,0 +1,52 @@
+# Project details
+
+**Project:** MuleTrace India
+**Team:** Envisioners
+**Track:** 2, Firewall Zero (FZ-2: uncovering coordinated mule-account networks and suspicious money trails)
+
+## Short description
+
+MuleTrace India finds linked mule accounts in payment data and follows a reported fraud payment through them. It then ranks the accounts by how much of the money is estimated to still be there, so an analyst knows which ones to review first. Every alert shows its reasons in plain language and is presented as a potential risk, never as proof.
+
+## The problem
+
+Stolen money is split and passed through several accounts within minutes. Looking at one account at a time misses the group, and checking only the first account is too late because most of the money has already moved on.
+
+## What is new
+
+1. **Ranking by recoverable money.** The list is ordered by rupees estimated to still be present, not only by suspicion. In our tests the top 3 accounts covered 87.6% of the recoverable money, against 16.7% for the first account alone.
+2. **An honest range.** Three standard tracing rules run side by side, so the analyst sees a low to high estimate where money has mixed.
+3. **Protection for ordinary people.** Signs of normal use lower the score, victims are recognised, and low-risk receivers are marked "notify only".
+
+## Features
+
+- CSV and JSON upload with a data-quality report
+- Ring discovery with the reason for every link
+- Money-trail replay, with the position when reported, after 24 hours and after 72 hours
+- Explainable 0 to 100 score with points for and against
+- Case workspace with status and notes, and PDF, CSV and GraphML export
+- Adjustable rules, with suggestions from analyst feedback
+- Built-in accuracy page, including a test where mules try to avoid detection
+
+## Technology
+
+| Part | Used |
+|---|---|
+| Screens | Next.js, TypeScript, Cytoscape.js |
+| API | Python, FastAPI |
+| Analysis | pandas, NetworkX |
+| Storage | PostgreSQL (Neon), or SQLite when run locally |
+| Reports | fpdf2 |
+| Delivery | Docker |
+
+## Evaluation criteria
+
+- **Functionality:** the full path from file upload to exported case works, with automated tests.
+- **Technical implementation:** 99.7% precision and 84.9% recall on synthetic data kept apart from tuning, with 166 of 168 rings found.
+- **Scalability:** one demo file of 18,951 payments is scored in under a second on a laptop. For national volumes, the per-account checks can run on separate machines because each account is scored from its own payments first.
+- **Feasibility:** it needs only a payments file, and works without device data (82.3% recall).
+- **Impact:** it points the first calls at the accounts where money can still be saved.
+
+## What comes next
+
+Testing on the organisers' dataset and other public data, live updates as payments arrive, and user logins with an audit trail. The optional LLM summary in our idea deck is not built. Case summaries are written by fixed templates from computed facts, so they cannot invent evidence.
