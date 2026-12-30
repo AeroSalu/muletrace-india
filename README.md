@@ -36,7 +36,25 @@ Measured on 12 synthetic datasets (2,27,738 payments, 868 mule accounts) that we
 - Checking the top 3 accounts on our list covers **87.6%** of the money still recoverable. Checking only the first account covers 16.7%.
 - **Hard case:** when mules keep back 22 to 45% of the money and wait 6 to 22 hours at each step, recall falls to 59.6% and 124 of 168 rings are found.
 
-We generated this data ourselves, so expect lower numbers on real bank data. The simple rule flags an account that sends on 80% of a ₹10,000+ credit within an hour, or deals with 8 or more accounts in a day. Reproduce the table with `python -m muletrace.evaluate` (about 20 seconds). How the data was made and split is in [docs/DATA.md](docs/DATA.md).
+We generated this data ourselves, and results on data made by others are much lower (next section). The simple rule flags an account that sends on 80% of a ₹10,000+ credit within an hour, or deals with 8 or more accounts in a day. Reproduce the table with `python -m muletrace.evaluate` (about 20 seconds). How the data was made and split is in [docs/DATA.md](docs/DATA.md).
+
+## Results on data we did not make
+
+We ran MuleTrace, with no rule changed, on [FIH26 D1](https://www.kaggle.com/datasets/rupeshrbih/fih26-d1-core-banking), synthetic Indian bank data published by the Reserve Bank Innovation Hub (RBIH). We used one of its five banks for 18 months: 56,897 accounts, of which the bank had flagged 122 as mules.
+
+| | MuleTrace | Simple rule | The bank's own rule alerts |
+|---|---|---|---|
+| Accounts flagged for review | **148** | 2,392 | 6,859 |
+| Flagged mules among them | 22 of 122 | 55 of 122 | 59 of 122 |
+| Precision | **14.9%** (1 in 7) | 2.3% (1 in 43) | 0.9% (1 in 116) |
+| Recall | 18.0% | 45.1% | **48.4%** |
+| False-alert rate | **0.22%** | 4.12% | 11.98% |
+
+- **What works:** an alert is about 6 times more likely to be right than one from the simple rule, so analysts have far fewer accounts to check.
+- **What does not work yet:** it missed 100 of the 122 flagged mules. Finding more of them is our next goal.
+- With only 22 correct alerts, precision could reasonably be anywhere from 10% to 22%. RBIH says its flags are incomplete and sometimes wrong. Ring finding and money tracing were not measured on this data.
+
+The method is in [docs/DATA.md](docs/DATA.md).
 
 ## Speed
 
@@ -124,7 +142,7 @@ flowchart LR
 
 ## Limits
 
-- Tested on synthetic data only. The rules and points are starting values.
+- Tested on synthetic data only: our own, and one bank from RBIH's dataset, where it missed most of the flagged mules. The rules and points are starting values.
 - It scores a whole file at once. It is not connected to live bank or UPI systems.
 - Balances are estimates. When a file has no opening balances, the smallest possible balance is assumed.
 - The largest file accepted is 3,00,000 payments (1,00,000 on the free-hosting setup) or 25 MB. The server keeps up to 3,00,000 uploaded payments in memory and drops the oldest file first.
