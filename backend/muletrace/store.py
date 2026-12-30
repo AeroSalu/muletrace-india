@@ -16,6 +16,7 @@ feedback = Table("feedback", meta, Column("id", String(40), primary_key=True), C
                  Column("dataset", String(64), nullable=False), Column("account_id", String(120), nullable=False), Column("verdict", String(20), nullable=False),
                  Column("signals", Text, nullable=False), Column("created_at", DateTime, nullable=False))
 STATUSES = ("Open", "Under review", "Escalated to bank", "Closed: looks ordinary")
+DECIDED = STATUSES[2:]  # only a supervisor may set these, or change a case that has one
 VERDICTS = ("suspicious", "ordinary")
 
 

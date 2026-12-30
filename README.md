@@ -2,7 +2,7 @@
 
 Finds groups of linked "mule" accounts in payment data, then follows a reported fraud payment and shows **which accounts to check first to recover the most money**.
 
-**Live demo:** https://muletrace-india.onrender.com (free hosting, so the first load may take up to a minute)
+**Live demo:** https://muletrace-india.onrender.com (free hosting, so the first load may take up to a minute). Pick a role under **Try the demo**. No account is needed.
 
 Built by Team Envisioners for GDG DIT × Incursion 2027, Track 2 (Firewall Zero), problem FZ-2.
 
@@ -20,6 +20,7 @@ Built by Team Envisioners for GDG DIT × Incursion 2027, Track 2 (Firewall Zero)
 | Decide | Accounts are ranked by money still present, with a low to high range. Accounts that look ordinary are marked "notify only". |
 | Explain | Every score is a list of reasons with points, including reasons that lower it. The "Cleared" list shows honest accounts that looked unusual but were not flagged. |
 | Act | Save a case, add notes and export PDF, CSV or GraphML. |
+| Control | People sign in with a role. Analysts prepare cases, and only a supervisor can escalate or close one, change the rules or manage the team. Every action is logged. |
 | Improve | Mark accounts as "Needs action" or "Looks ordinary". The app suggests rule changes, and you choose whether to apply them. |
 
 ## Results
@@ -88,7 +89,7 @@ pip install -r requirements.txt
 python -m uvicorn muletrace.app:app --port 8000
 ```
 
-Open http://localhost:8000. The demo data loads by itself. API docs are at http://localhost:8000/docs.
+Open http://localhost:8000 and pick a role under **Try the demo**, or create a team. API docs are at http://localhost:8000/docs.
 
 With Docker: `docker build -t muletrace . && docker run -p 8000:8000 muletrace`
 
@@ -96,7 +97,26 @@ With Docker: `docker build -t muletrace . && docker run -p 8000:8000 muletrace`
 
 **File size limit.** Set `MAX_PAYMENTS` to change the largest file accepted. The free-hosting blueprint in `render.yaml` uses 1,00,000 to stay within 512 MB of memory.
 
+**New teams.** Anyone who can open the app can create a team. Set `ALLOW_SIGNUP=false` to stop that once yours exists.
+
 **Tests.** `pip install -r requirements-dev.txt`, then `python -m pytest` in `backend`.
+
+## Sign-in and roles
+
+| | Viewer | Analyst | Supervisor |
+|---|---|---|---|
+| See rings, money trails, alerts and cases | Yes | Yes | Yes |
+| Load data, mark accounts, create cases, add notes, export | No | Yes | Yes |
+| Escalate or close a case, or change a decided one | No | No | Yes |
+| Change the scoring rules | No | No | Yes |
+| Manage people and see all activity | No | No | Yes |
+
+- **The server checks every request.** The screens hide what a role cannot use, but hiding is not the protection. An automated test confirms that every data address refuses anyone who is not signed in.
+- **Teams are kept apart.** Cases, feedback, uploaded files and activity can be opened only by the team that owns them.
+- **Passwords** are stored only as salted scrypt hashes. Sessions use a cookie that page scripts cannot read, end after 12 hours or 2 hours without use, and are stored only as hashes. Repeated wrong passwords are slowed down.
+- **Access changes apply at once.** Removing someone or resetting their password signs them out everywhere. New people must replace their temporary password.
+- **Activity log.** It records who created, changed or exported a case, changed a rule or changed someone's access. The app has no way to edit or delete an entry.
+- **The demo** gives each browser its own private team, removed after 30 days.
 
 ## Load your own data
 
@@ -123,7 +143,7 @@ flowchart LR
   E --> G[Money tracer: three accounting rules]
   F --> H[Analyst screens: Next.js, Cytoscape.js]
   G --> H
-  H --> I[(PostgreSQL or SQLite: cases, feedback)]
+  H --> I[(PostgreSQL or SQLite: teams, cases, activity)]
   H --> J[PDF, CSV, GraphML]
   H -. feedback .-> D
 ```
@@ -136,7 +156,7 @@ flowchart LR
 
 | Folder | Contents |
 |---|---|
-| `backend/muletrace` | `ingest` (files), `detect` (scores), `rings`, `trace`, `generator` (test data), `evaluate`, `benchmark`, `store`, `exports`, `app` (API) |
+| `backend/muletrace` | `ingest` (files), `detect` (scores), `rings`, `trace`, `generator` (test data), `evaluate`, `benchmark`, `store`, `exports`, `accounts` (sign-in, roles, activity), `guard` (browser protections), `app` (API) |
 | `frontend` | Next.js and TypeScript screens |
 | `docs` | Project details, data notes and evaluation results |
 
@@ -146,4 +166,4 @@ flowchart LR
 - It scores a whole file at once. It is not connected to live bank or UPI systems.
 - Balances are estimates. When a file has no opening balances, the smallest possible balance is assumed.
 - The largest file accepted is 3,00,000 payments (1,00,000 on the free-hosting setup) or 25 MB. The server keeps up to 3,00,000 uploaded payments in memory and drops the oldest file first.
-- There are no user accounts. A random id in the browser keeps each visitor's cases apart, so do not store real customer data.
+- This is a prototype, so do not store real customer data. There is no two-step sign-in, bank single sign-on or password reset by email: a supervisor resets passwords, and a team whose only supervisor forgets theirs cannot recover it.

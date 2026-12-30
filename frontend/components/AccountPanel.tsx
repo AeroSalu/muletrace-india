@@ -2,12 +2,14 @@
 import { useEffect, useState } from 'react';
 import { post, type Account, type FeedbackState } from '@/lib/api';
 import { rupees, when } from '@/lib/format';
+import { useCan } from '@/lib/me';
 import { Gauge, Icon, Notice, useLoad } from './ui';
 
 export default function AccountPanel({ aid, account, onClose, feedback, onFeedback }: {
   aid: string; account: string; onClose: () => void; feedback: FeedbackState | null; onFeedback: (f: FeedbackState) => void;
 }) {
   const { data: a, error } = useLoad<Account>(`/analyses/${aid}/accounts/${encodeURIComponent(account)}`);
+  const can = useCan();
   const [problem, setProblem] = useState('');
   const verdict = feedback?.verdicts[account];
   useEffect(() => {
@@ -34,11 +36,11 @@ export default function AccountPanel({ aid, account, onClose, feedback, onFeedba
           {a.context.map((s) => <li key={s.label}><b className="minus">−{s.points}</b><span><strong>{s.label}</strong><i className="minus-bar" style={{ width: `${Math.min(100, (100 * s.points) / 34)}%` }} />{s.text}</span></li>)}
         </ul>
         {a.limit && <Notice>{a.limit}</Notice>}
-        <h3>Your view</h3>
+        {can('feedback') && <><h3>Your view</h3>
         <div className="row">
           <button aria-pressed={verdict === 'suspicious'} className={verdict === 'suspicious' ? '' : 'secondary'} onClick={() => mark('suspicious')}>Needs action</button>
           <button aria-pressed={verdict === 'ordinary'} className={verdict === 'ordinary' ? '' : 'secondary'} onClick={() => mark('ordinary')}>Looks ordinary</button>
-        </div>
+        </div></>}
         {problem && <Notice kind="error">{problem}</Notice>}
         <h3>Payments around the alert</h3>
         <div className="scroll"><table>

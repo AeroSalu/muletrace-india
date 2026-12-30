@@ -15,7 +15,7 @@ from muletrace.rings import find_rings  # noqa: E402
 from muletrace.service import Analysis, Library  # noqa: E402
 from muletrace.trace import trace  # noqa: E402
 
-H = {"X-Workspace": "test-workspace-0001"}
+H = {"X-Requested-With": "MuleTrace"}  # the screens send this with every request
 
 
 def frame(rows):
@@ -34,7 +34,8 @@ def deck():
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
+    with TestClient(app, headers=H) as c:
+        c.post("/api/auth/demo", json=dict(role="supervisor"))
         yield c
 
 
@@ -153,16 +154,16 @@ def test_api_case_flow(client):
     assert client.get("/api/analyses/demo/trace/nope/timeline").status_code == 404
     acc = client.get("/api/analyses/demo/alerts").json()[0]["account_id"]
     assert client.get(f"/api/analyses/demo/accounts/{acc}").json()["signals"]
-    c = client.post("/api/cases", headers=H, json=dict(analysis_id="demo", ring_id=ring["ring_id"], txn_id=ring["start_txn"]))
+    c = client.post("/api/cases", json=dict(analysis_id="demo", ring_id=ring["ring_id"], txn_id=ring["start_txn"]))
     assert c.status_code == 201
     cid = c.json()["id"]
     assert "not proof" in c.json()["snapshot"]["summary"]
-    assert client.patch(f"/api/cases/{cid}", headers=H, json=dict(status="Under review", notes="Call the bank ₹ → ok")).json()["status"] == "Under review"
-    assert client.get(f"/api/cases/{cid}/export/pdf", headers=H).content.startswith(b"%PDF")
-    table = client.get(f"/api/cases/{cid}/export/csv", headers=H).content
+    assert client.patch(f"/api/cases/{cid}", json=dict(status="Under review", notes="Call the bank ₹ → ok")).json()["status"] == "Under review"
+    assert client.get(f"/api/cases/{cid}/export/pdf").content.startswith(b"%PDF")
+    table = client.get(f"/api/cases/{cid}/export/csv").content
     assert b"txn_id" in table and b",'" not in table
-    assert b"graphml" in client.get(f"/api/cases/{cid}/export/graph", headers=H).content
-    assert client.get(f"/api/cases/{cid}", headers={"X-Workspace": "another-workspace-1"}).status_code == 404
+    assert b"graphml" in client.get(f"/api/cases/{cid}/export/graph").content
+    assert [h["action"] for h in client.get(f"/api/cases/{cid}").json()["history"]][-1] == "Created the case"
 
 
 def test_api_cleared_accounts_and_measured_accuracy(client):
@@ -181,7 +182,7 @@ def test_api_settings_and_feedback(client):
     assert client.post("/api/analyses/demo/settings", json=dict(alert_score=5)).status_code == 422
     rows = [a for a in client.get("/api/analyses/demo/alerts").json() if "Fast pass-through" in a["reasons"]][:3]
     for a in rows:
-        out = client.post("/api/analyses/demo/feedback", headers=H, json=dict(account_id=a["account_id"], verdict="ordinary")).json()
+        out = client.post("/api/analyses/demo/feedback", json=dict(account_id=a["account_id"], verdict="ordinary")).json()
     assert any(s["setting"] == "w_pass" and s["proposed"] < s["current"] for s in out["suggestions"])
 
 

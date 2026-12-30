@@ -36,6 +36,7 @@ export type Timeline = { txn_id: string; amount: number; points: { hours: number
 export type CaseRow = { id: string; title: string; status: string; notes: string; created_at: string; updated_at: string; accounts: number; recoverable: number | null };
 export type Case = Omit<CaseRow, 'accounts' | 'recoverable'> & {
   snapshot: { dataset: string; summary: string; accounts: { account_id: string; score: number; band: Band; signals: Signal[]; context: Check[] }[]; transactions: Txn[]; trace: Trace | null };
+  history: Entry[];
 };
 export type Suggestion = { setting: string; signal: string; current: number; proposed: number; ordinary: number; suspicious: number };
 export type FeedbackState = { verdicts: Record<string, string>; suggestions: Suggestion[] };
@@ -49,19 +50,18 @@ export type Evaluation = {
   stress_tests: Record<string, { what: string; muletrace: Metric; simple_rule: Metric; rings_found: number; rings_total: number }>;
 };
 
-/** A random id kept in this browser. It separates one visitor's cases from another's on a shared demo. */
-function workspace(): string {
-  const key = 'muletrace-workspace';
-  let w = localStorage.getItem(key);
-  if (!w) {
-    w = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem(key, w);
-  }
-  return w;
-}
+export type Role = 'viewer' | 'analyst' | 'supervisor';
+export type Action = 'case.write' | 'case.export' | 'feedback' | 'data.upload' | 'case.decide' | 'rules.change' | 'team.manage' | 'activity.read';
+export type Me = { id: string; team_id: string; team: string; demo: boolean; username: string | null; name: string; role: Role; must_change: boolean; can: Action[] };
+export type Person = { id: string; username: string | null; name: string; role: Role; active: boolean; must_change: boolean };
+export type Entry = { id: string; who: string; role: Role; action: string; target: string | null; at: string };
+
+/** Sent on the window when the server says the session is over. */
+export const SIGNED_OUT = 'muletrace-signed-out';
+export class ApiError extends Error { constructor(text: string, readonly status: number) { super(text); } }
 
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers: Record<string, string> = { 'X-Workspace': workspace() };
+  const headers: Record<string, string> = { 'X-Requested-With': 'MuleTrace' }; // the server refuses changes without it, which stops other websites acting for you
   if (typeof init.body === 'string') headers['Content-Type'] = 'application/json';
   let res: Response;
   try {
@@ -71,7 +71,8 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(typeof body?.detail === 'string' ? body.detail : `The request failed (${res.status}).`);
+    if (res.status === 401 && !path.startsWith('/auth/')) dispatchEvent(new Event(SIGNED_OUT));
+    throw new ApiError(typeof body?.detail === 'string' ? body.detail : `The request failed (${res.status}).`, res.status);
   }
   return res;
 }

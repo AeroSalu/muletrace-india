@@ -4,6 +4,7 @@ import type { Summary, Trace } from '@/lib/api';
 import { elapsed, percent, rupees, when } from '@/lib/format';
 import Graph, { Legend } from './Graph';
 import Timeline from './Timeline';
+import { useCan } from '@/lib/me';
 import { Icon, Notice, useLoad } from './ui';
 
 const seconds = (iso: string) => Date.parse(`${iso}Z`) / 1000;
@@ -12,6 +13,7 @@ export default function Trail({ s, txn, open, account, onAccount, onCase }: {
   s: Summary; txn: string | null; open: (txn: string) => void; account: string | null; onAccount: (a: string) => void;
   onCase: (ring: string | null, txn: string | null, hours: number) => void;
 }) {
+  const can = useCan();
   const start = txn ?? s.reports[0]?.txn_id ?? s.rings.find((r) => r.start_txn)?.start_txn ?? null;
   const report = s.reports.find((r) => r.txn_id === start);
   const [span, setSpan] = useState<'report' | '24' | '72'>('72');
@@ -56,7 +58,7 @@ export default function Trail({ s, txn, open, account, onAccount, onCase }: {
             {([['report', 'When it was reported'], ['24', 'After 24 hours'], ['72', 'After 72 hours']] as const).map(([v, l]) =>
               <button key={v} disabled={v === 'report' && !report} aria-pressed={span === v} className={span === v ? 'seg on' : 'seg'} onClick={() => setSpan(v)}>{l}</button>)}
           </fieldset>
-          <button disabled={!t} onClick={() => onCase(report?.ring_id ?? null, start, hours)}>Create case</button>
+          {can('case.write') && <button disabled={!t} onClick={() => onCase(report?.ring_id ?? null, start, hours)}>Create case</button>}
         </div>
         {error && <Notice kind="error">{error}</Notice>}
         {t && <div className="compare">

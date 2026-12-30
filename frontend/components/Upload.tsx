@@ -2,11 +2,13 @@
 import { useRef, useState } from 'react';
 import { upload, type Summary } from '@/lib/api';
 import { count } from '@/lib/format';
+import { useCan } from '@/lib/me';
 import { Icon, Notice } from './ui';
 
 const CHECKS: Record<string, string> = { missing_account: 'missing sender or receiver', bad_amount: 'bad amount', bad_time: 'bad time', self_transfer: 'sent to itself', duplicate: 'duplicate' };
 
 export default function Upload({ s, onLoaded, onDemo }: { s: Summary; onLoaded: (s: Summary) => void; onDemo: () => void }) {
+  const can = useCan();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -22,14 +24,14 @@ export default function Upload({ s, onLoaded, onDemo }: { s: Summary; onLoaded: 
   return (
     <div className="split even">
       <section className="panel"><h2>Load payment data</h2>
-        <div className="drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files); }}>
+        {can('data.upload') ? <div className="drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files); }}>
           <Icon name="upload" size={44} /><p>Drop CSV or JSON files here</p>
           <input ref={input} id="files" type="file" multiple accept=".csv,.json" className="hidden" onChange={(e) => take(e.target.files)} />
           <button disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Checking and scoring…' : 'Choose files'}</button>
-        </div>
+        </div> : <Notice>Your role can look at the data but not load new files. Ask an analyst or a supervisor.</Notice>}
         {error && <Notice kind="error">{error}</Notice>}
         <p>The payments file needs a sender, a receiver, an amount and a time. Accounts, devices and reported payments are optional extra files. Common column names are recognised.</p>
-        <p className="muted">Use synthetic data only. Uploaded files stay in memory and are dropped when the server restarts. Saved cases keep the payments they contain.</p>
+        <p className="muted">Use synthetic data only. Uploaded files are visible only to your team, stay in memory, and are dropped when the server restarts. Saved cases keep the payments they contain.</p>
         {s.id !== 'demo' && <button className="secondary" onClick={onDemo}>Back to the demo data</button>}
       </section>
       <section className="panel"><h2>Data quality</h2><p>{s.name}</p>

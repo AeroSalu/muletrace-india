@@ -26,6 +26,7 @@ Stolen money is split and passed through several accounts within minutes. Lookin
 - Money-over-time chart: how fast the money leaves the first account, next to our top 3
 - Explainable 0 to 100 score with points for and against
 - Case workspace with status and notes, and PDF, CSV and GraphML export
+- Sign-in with three roles (viewer, analyst, supervisor), separate teams, and a log of every action
 - Adjustable rules, with suggestions from analyst feedback
 - Built-in accuracy page, including a test where mules try to avoid detection
 
@@ -38,6 +39,7 @@ Stolen money is split and passed through several accounts within minutes. Lookin
 | Analysis | pandas, NetworkX |
 | Storage | PostgreSQL (Neon), or SQLite when run locally |
 | Reports | fpdf2 |
+| Security | scrypt password hashing, server-side sessions, role checks on every request |
 | Delivery | Docker |
 
 ## Evaluation criteria
@@ -45,9 +47,10 @@ Stolen money is split and passed through several accounts within minutes. Lookin
 - **Functionality:** the full path from file upload to exported case works, with automated tests.
 - **Technical implementation:** 99.7% precision and 84.9% recall on synthetic data kept apart from tuning, with 166 of 168 rings found. On synthetic bank data published by the Reserve Bank Innovation Hub, with no rule changed, 1 in 7 alerts was a flagged mule, against 1 in 43 for a simple rule. It found 18% of the flagged mules there, against 45% for the simple rule, so finding more of them is our next goal.
 - **Scalability:** a file of 2,73,785 payments is loaded and scored in about 4 seconds on a laptop, and the 18,951-payment demo in under a second. For national volumes, the per-account checks can run on separate machines because each account is scored from its own payments first.
+- **Security:** analysts prepare cases, and only a supervisor can escalate or close one, or change the rules. Teams cannot open each other's data, and automated tests check this.
 - **Feasibility:** it needs only a payments file, and works without device data (82.3% recall).
 - **Impact:** it points the first calls at the accounts where money can still be saved.
 
 ## What comes next
 
-Finding more of the mules in outside data (we found 18% of those flagged in the RBIH data), testing on the organisers' dataset, live updates as payments arrive, and user logins with an audit trail. The optional LLM summary in our idea deck is not built. Case summaries are written by fixed templates from computed facts, so they cannot invent evidence.
+Finding more of the mules in outside data (we found 18% of those flagged in the RBIH data), testing on the organisers' dataset, live updates as payments arrive, and two-step sign-in with a bank's own login system. The optional LLM summary in our idea deck is not built. Case summaries are written by fixed templates from computed facts, so they cannot invent evidence.

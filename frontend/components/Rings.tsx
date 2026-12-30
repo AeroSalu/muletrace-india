@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Ring, Summary } from '@/lib/api';
+import { useCan } from '@/lib/me';
 import { bandOf, elapsed, rupees, short, when } from '@/lib/format';
 import Graph, { Legend } from './Graph';
 import { BandTag, Gauge, Icon, Notice, useLoad, type IconName } from './ui';
@@ -11,16 +12,17 @@ const mark = (label: string): IconName => { const l = label.toLowerCase(); retur
 /** Three steps for someone opening the shared demo without us there to explain it. */
 function Guide({ s, open, onTrail, onCase }: { s: Summary; open: (id: string) => void; onTrail: (txn: string) => void; onCase: (ring: string | null, txn: string | null) => void }) {
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDE) === '1'; } catch { return false; } });
+  const can = useCan();
   const r = s.rings.filter((x) => x.reported && x.start_txn).sort((a, b) => b.size - a.size)[0];
   if (hidden || !r) return null;
   const hide = () => { setHidden(true); try { localStorage.setItem(HIDE, '1'); } catch { /* the choice just is not remembered */ } };
   return (
     <section className="guide" aria-label="Quick guide">
-      <h2>New here?<br />Try these three steps</h2>
+      <h2>New here?<br />Try these {can('case.write') ? 'three' : 'two'} steps</h2>
       <ol>
         <li><button onClick={() => open(r.ring_id)}><b>1</b><span><strong>Open {r.ring_id}</strong>{r.size} linked accounts, and why they are linked.</span></button></li>
         <li><button onClick={() => onTrail(r.start_txn!)}><b>2</b><span><strong>Follow the money</strong>See which accounts to check first.</span></button></li>
-        <li><button onClick={() => onCase(r.ring_id, r.start_txn)}><b>3</b><span><strong>Create a case</strong>Save the evidence and export a report.</span></button></li>
+        {can('case.write') && <li><button onClick={() => onCase(r.ring_id, r.start_txn)}><b>3</b><span><strong>Create a case</strong>Save the evidence and export a report.</span></button></li>}
       </ol>
       <button className="ghost" onClick={hide}>Hide</button>
     </section>
@@ -31,6 +33,7 @@ export default function Rings({ s, ringId, open, account, onAccount, onTrail, on
   s: Summary; ringId: string | null; open: (id: string) => void; account: string | null; onAccount: (a: string) => void; onTrail: (txn: string) => void;
   onCase: (ring: string | null, txn: string | null) => void;
 }) {
+  const can = useCan();
   const chosen = s.rings.find((r) => r.ring_id === ringId) ?? s.rings[0];
   const { data: ring, error } = useLoad<Ring>(chosen ? `/analyses/${s.id}/rings/${chosen.ring_id}` : null);
   if (!chosen) return <Notice>No linked groups were found in this file. Check the Alerts tab for single accounts.</Notice>;
@@ -53,7 +56,7 @@ export default function Rings({ s, ringId, open, account, onAccount, onTrail, on
           <div><h2>{chosen.ring_id}: {chosen.size} linked accounts</h2><p><BandTag band={bandOf(chosen.priority)} score={chosen.priority} /> {when(chosen.start)} to {when(chosen.end)}</p></div>
           <div className="row">
             {chosen.start_txn && <button className="lime" onClick={() => onTrail(chosen.start_txn!)}>Follow the money</button>}
-            <button className="ghost" onClick={() => onCase(chosen.ring_id, chosen.start_txn)}>Create case</button>
+            {can('case.write') && <button className="ghost" onClick={() => onCase(chosen.ring_id, chosen.start_txn)}>Create case</button>}
           </div>
         </header>
         <dl className="figures">

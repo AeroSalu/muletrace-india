@@ -26,6 +26,7 @@ def iso(sec: float) -> str:
 class Analysis:
     def __init__(self, key: str, ds: ingest.Dataset, cfg: Config = Config()):
         self.key, self.ds, self.cfg = key, ds, cfg
+        self.team: str | None = None  # the team that uploaded it, or None for the demo
         self.ix, self.scores = score_all(ds, cfg)
         self.rings = find_rings(self.ix, self.scores, cfg.alert_score)
         self.ring_of = {a: r["ring_id"] for r in self.rings for a in r["members"]}
