@@ -4,7 +4,7 @@ import type { Timeline as Data } from '@/lib/api';
 import { percent, rupees } from '@/lib/format';
 import { Notice, useLoad } from './ui';
 
-const H = 230, TOP = 14, BOTTOM = 30, LEFT = 46, RIGHT = 54;
+const H = 280, TOP = 16, BOTTOM = 34, LEFT = 50, RIGHT = 62;
 const label = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : `${h} h`);
 
 /** Position of any moment on the evenly spaced checkpoints. */
@@ -46,11 +46,12 @@ export default function Timeline({ aid, txn, delay }: { aid: string; txn: string
       <header className="row wrap"><h2>Why speed matters</h2>{data && <button className="secondary" aria-pressed={table} onClick={() => setTable(!table)}>{table ? 'Show as chart' : 'Show as table'}</button>}</header>
       {main && <p className="speed">After {label(main.hours)}, the first account holds <b>{percent(share(main.first))}</b> of the money. The top 3 on our list hold <b>{percent(share(main.top3))}</b>.</p>}
       {error && <Notice kind="error">{error}</Notice>}
-      <ul className="legend" aria-hidden={table}><li><i className="key green" />Top 3 on our list</li><li><i className="key dash" />First account only</li></ul>
+      <ul className="legend" aria-hidden={table}><li><i className="key green" />Top 3 on our list</li><li><i className="key dash" />First account only</li><li><i className="key area" />Extra money found by checking the top 3</li></ul>
       <div ref={box} className="timeline" style={{ height: table ? 0 : H }} onPointerLeave={() => setHover(null)}
         onPointerMove={(e) => { if (!points.length || table) return; const left = e.currentTarget.getBoundingClientRect().left; setHover(Math.max(0, Math.min(points.length - 1, Math.round(((e.clientX - left - LEFT) / (width - LEFT - RIGHT)) * (points.length - 1))))); }}>
         {!data && !error && <p className="muted">Checking each moment…</p>}
         {data && !table && <svg width={width} height={H} role="img" aria-label="Share of the reported money in the first account and in the top 3 accounts over time. Choose Show as table for the values.">
+          <path d={`${path('top3')}${[...points].reverse().map((p, i) => `L${x(points.length - 1 - i)},${y(share(p.first))}`).join('')}Z`} className="gap" />
           {[0, 0.5, 1].map((v) => <g key={v}><line x1={LEFT} x2={width - RIGHT} y1={y(v)} y2={y(v)} className="grid" /><text x={LEFT - 8} y={y(v) + 4} textAnchor="end">{percent(v)}</text></g>)}
           {points.map((p, i) => (width > 520 || i % 2 === 0) && <text key={p.hours} x={x(i)} y={H - 8} textAnchor="middle">{label(p.hours)}</text>)}
           {reported !== null && <g><line x1={reported} x2={reported} y1={TOP} y2={H - BOTTOM} className="reported" /><text x={reported + (reported > width - 160 ? -6 : 6)} y={y(0.5) - 6} textAnchor={reported > width - 160 ? 'end' : 'start'} className="tag">Reported</text></g>}

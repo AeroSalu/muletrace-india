@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
 import type { Ring, Summary } from '@/lib/api';
-import { bandOf, rupees, short, when } from '@/lib/format';
+import { bandOf, elapsed, rupees, short, when } from '@/lib/format';
 import Graph, { Legend } from './Graph';
-import { BandTag, Notice, useLoad } from './ui';
+import { BandTag, Gauge, Icon, Notice, useLoad, type IconName } from './ui';
 
 const HIDE = 'muletrace-guide-hidden';
+const mark = (label: string): IconName => { const l = label.toLowerCase(); return l.includes('device') || l.includes('phone') ? 'device' : l.includes('loop') ? 'loop' : l.includes('tim') ? 'clock' : 'split'; };
 
 /** Three steps for someone opening the shared demo without us there to explain it. */
 function Guide({ s, open, onTrail, onCase }: { s: Summary; open: (id: string) => void; onTrail: (txn: string) => void; onCase: (ring: string | null, txn: string | null) => void }) {
@@ -14,13 +15,14 @@ function Guide({ s, open, onTrail, onCase }: { s: Summary; open: (id: string) =>
   if (hidden || !r) return null;
   const hide = () => { setHidden(true); try { localStorage.setItem(HIDE, '1'); } catch { /* the choice just is not remembered */ } };
   return (
-    <section className="panel guide" aria-label="Quick guide">
-      <header className="row"><h2>New here? Try these three steps</h2><button className="ghost" onClick={hide}>Hide</button></header>
+    <section className="guide" aria-label="Quick guide">
+      <h2>New here?<br />Try these three steps</h2>
       <ol>
-        <li><b>1</b><span><button className="linkish" onClick={() => open(r.ring_id)}>Open {r.ring_id}</button>{r.size} linked accounts, and why they are linked.</span></li>
-        <li><b>2</b><span><button className="linkish" onClick={() => onTrail(r.start_txn!)}>Follow the money</button>See which accounts to check first.</span></li>
-        <li><b>3</b><span><button className="linkish" onClick={() => onCase(r.ring_id, r.start_txn)}>Create a case</button>Save the evidence and export a report.</span></li>
+        <li><button onClick={() => open(r.ring_id)}><b>1</b><span><strong>Open {r.ring_id}</strong>{r.size} linked accounts, and why they are linked.</span></button></li>
+        <li><button onClick={() => onTrail(r.start_txn!)}><b>2</b><span><strong>Follow the money</strong>See which accounts to check first.</span></button></li>
+        <li><button onClick={() => onCase(r.ring_id, r.start_txn)}><b>3</b><span><strong>Create a case</strong>Save the evidence and export a report.</span></button></li>
       </ol>
+      <button className="ghost" onClick={hide}>Hide</button>
     </section>
   );
 }
@@ -32,6 +34,7 @@ export default function Rings({ s, ringId, open, account, onAccount, onTrail, on
   const chosen = s.rings.find((r) => r.ring_id === ringId) ?? s.rings[0];
   const { data: ring, error } = useLoad<Ring>(chosen ? `/analyses/${s.id}/rings/${chosen.ring_id}` : null);
   if (!chosen) return <Notice>No linked groups were found in this file. Check the Alerts tab for single accounts.</Notice>;
+  const took = (Date.parse(`${chosen.end}Z`) - Date.parse(`${chosen.start}Z`)) / 1000;
   return (
     <>
     {s.id === 'demo' && <Guide s={s} open={open} onTrail={onTrail} onCase={onCase} />}
@@ -41,25 +44,31 @@ export default function Rings({ s, ringId, open, account, onAccount, onTrail, on
         <p className="muted small">Highest review priority first</p>
         <ul>{s.rings.map((r) => (
           <li key={r.ring_id}><button className={`item ${r.ring_id === chosen.ring_id ? 'on' : ''}`} aria-current={r.ring_id === chosen.ring_id} onClick={() => open(r.ring_id)}>
-            <span className="row"><b>{r.ring_id}</b><BandTag band={bandOf(r.priority)} score={r.priority} /></span>
-            <span className="muted">{r.size} accounts · {short(r.inflow)} in{r.reported ? ' · reported' : ''}</span>
+            <Gauge score={r.priority} band={bandOf(r.priority)} />
+            <span><b>{r.ring_id}</b><span className="muted">{r.size} accounts · {short(r.inflow)}</span>{r.reported && <span className="flag">Fraud reported</span>}</span>
           </button></li>))}</ul>
       </nav>
-      <section className="panel main">
-        <header className="row wrap">
-          <div><h2>{chosen.ring_id}: {chosen.size} linked accounts</h2><p className="muted">{rupees(chosen.inflow)} came in, {rupees(chosen.cash_out)} left as cash · {when(chosen.start)} to {when(chosen.end)}</p></div>
+      <section className="stage">
+        <header>
+          <div><h2>{chosen.ring_id}: {chosen.size} linked accounts</h2><p><BandTag band={bandOf(chosen.priority)} score={chosen.priority} /> {when(chosen.start)} to {when(chosen.end)}</p></div>
           <div className="row">
-            {chosen.start_txn && <button onClick={() => onTrail(chosen.start_txn!)}>Follow the money</button>}
-            <button className="secondary" onClick={() => onCase(chosen.ring_id, chosen.start_txn)}>Create case</button>
+            {chosen.start_txn && <button className="lime" onClick={() => onTrail(chosen.start_txn!)}>Follow the money</button>}
+            <button className="ghost" onClick={() => onCase(chosen.ring_id, chosen.start_txn)}>Create case</button>
           </div>
         </header>
+        <dl className="figures">
+          <div><dt>Money in</dt><dd>{rupees(chosen.inflow)}</dd></div><div><dt>Left as cash</dt><dd>{rupees(chosen.cash_out)}</dd></div>
+          <div><dt>Start to finish</dt><dd>{elapsed(took)}</dd></div><div><dt>Transfers</dt><dd>{chosen.transfers}</dd></div>
+        </dl>
         {error && <Notice kind="error">{error}</Notice>}
         {ring ? <Graph id={`${s.id}:${ring.ring_id}`} nodes={ring.nodes} edges={ring.transactions} selected={account} onSelect={onAccount} /> : <div className="graph loading">Drawing the network…</div>}
         <Legend />
-        <h3>What links these accounts</h3>
-        {chosen.links.length ? <ul className="links">{chosen.links.map((l) => <li key={l.label + l.text}><strong>{l.label}</strong><span>{l.text}</span></li>)}</ul> : <p className="muted">Linked only by the payments shown above.</p>}
       </section>
     </div>
+    <section className="panel links-panel">
+      <h2>What links these accounts</h2>
+      {chosen.links.length ? <ul className="links">{chosen.links.map((l) => <li key={l.label + l.text}><Icon name={mark(l.label)} size={26} /><span><strong>{l.label}</strong>{l.text}</span></li>)}</ul> : <p className="muted">Linked only by the payments shown above.</p>}
+    </section>
     </>
   );
 }

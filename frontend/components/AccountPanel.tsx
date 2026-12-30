@@ -1,8 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { post, type Account, type FeedbackState } from '@/lib/api';
 import { rupees, when } from '@/lib/format';
-import { BandTag, Notice, useLoad } from './ui';
+import { Gauge, Icon, Notice, useLoad } from './ui';
 
 export default function AccountPanel({ aid, account, onClose, feedback, onFeedback }: {
   aid: string; account: string; onClose: () => void; feedback: FeedbackState | null; onFeedback: (f: FeedbackState) => void;
@@ -10,22 +10,28 @@ export default function AccountPanel({ aid, account, onClose, feedback, onFeedba
   const { data: a, error } = useLoad<Account>(`/analyses/${aid}/accounts/${encodeURIComponent(account)}`);
   const [problem, setProblem] = useState('');
   const verdict = feedback?.verdicts[account];
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [onClose]);
   const mark = async (v: string) => {
     try { onFeedback(await post<FeedbackState>(`/analyses/${aid}/feedback`, { account_id: account, verdict: verdict === v ? null : v })); setProblem(''); }
     catch (e) { setProblem((e as Error).message); }
   };
   return (
-    <aside className="panel account" aria-label={`Evidence for ${account}`}>
-      <header className="row"><h2>{account}</h2><button className="ghost" onClick={onClose}>Close</button></header>
+    <aside className="account" aria-label={`Evidence for ${account}`}>
+      <header className="row"><h2>{account}</h2><button className="ghost" onClick={onClose}><Icon name="close" size={16} />Close</button></header>
       {error && <Notice kind="error">{error}</Notice>}
       {!a && !error && <p className="muted">Loading evidence…</p>}
       {a && <>
-        <p className="row wrap"><BandTag band={a.band} score={a.score} /><span className="muted">{a.ring_id ?? 'Not in a ring'}{a.bank ? ` · ${a.bank}` : ''}{a.opened_on ? ` · opened ${a.opened_on}` : ''}</span></p>
+        <div className="who"><Gauge score={a.score} band={a.band} size={84} /><div><b>{a.band === 'Low' ? 'Low risk' : a.band === 'Review' ? 'Worth a review' : `${a.band} risk`}</b><span className="muted">{a.ring_id ?? 'Not in a ring'}{a.bank ? ` · ${a.bank}` : ''}{a.opened_on ? ` · opened ${a.opened_on}` : ''}</span></div></div>
+        <dl className="inout"><div><dt>Received</dt><dd>{rupees(a.received)}</dd></div><div><dt>Sent</dt><dd>{rupees(a.sent)}</dd></div><div><dt>Payments</dt><dd>{a.payments}</dd></div></dl>
         <h3>Why it was scored</h3>
         {a.signals.length === 0 && <p className="muted">No warning signs found.</p>}
         <ul className="why">
-          {a.signals.map((s) => <li key={s.key}><b className="plus">+{s.points}</b><span><strong>{s.label}</strong>{s.text}</span></li>)}
-          {a.context.map((s) => <li key={s.label}><b className="minus">−{s.points}</b><span><strong>{s.label}</strong>{s.text}</span></li>)}
+          {a.signals.map((s) => <li key={s.key}><b className="plus">+{s.points}</b><span><strong>{s.label}</strong><i className="plus-bar" style={{ width: `${Math.min(100, (100 * s.points) / 34)}%` }} />{s.text}</span></li>)}
+          {a.context.map((s) => <li key={s.label}><b className="minus">−{s.points}</b><span><strong>{s.label}</strong><i className="minus-bar" style={{ width: `${Math.min(100, (100 * s.points) / 34)}%` }} />{s.text}</span></li>)}
         </ul>
         {a.limit && <Notice>{a.limit}</Notice>}
         <h3>Your view</h3>

@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { upload, type Summary } from '@/lib/api';
 import { count } from '@/lib/format';
-import { Notice } from './ui';
+import { Icon, Notice } from './ui';
 
 const CHECKS: Record<string, string> = { missing_account: 'missing sender or receiver', bad_amount: 'bad amount', bad_time: 'bad time', self_transfer: 'sent to itself', duplicate: 'duplicate' };
 
@@ -23,7 +23,7 @@ export default function Upload({ s, onLoaded, onDemo }: { s: Summary; onLoaded: 
     <div className="split even">
       <section className="panel"><h2>Load payment data</h2>
         <div className="drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files); }}>
-          <p>Drop CSV or JSON files here</p>
+          <Icon name="upload" size={44} /><p>Drop CSV or JSON files here</p>
           <input ref={input} id="files" type="file" multiple accept=".csv,.json" className="hidden" onChange={(e) => take(e.target.files)} />
           <button disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Checking and scoring…' : 'Choose files'}</button>
         </div>
@@ -33,6 +33,7 @@ export default function Upload({ s, onLoaded, onDemo }: { s: Summary; onLoaded: 
         {s.id !== 'demo' && <button className="secondary" onClick={onDemo}>Back to the demo data</button>}
       </section>
       <section className="panel"><h2>Data quality</h2><p>{s.name}</p>
+        <div className="kept" role="img" aria-label={`${count(q.rows_used)} of ${count(q.rows_read)} payments used`}><i style={{ width: `${(100 * q.rows_used) / Math.max(1, q.rows_read)}%` }} /></div>
         <table><tbody>
           <tr><td>Payments read</td><td className="num">{count(q.rows_read)}</td></tr><tr><td>Payments used</td><td className="num">{count(q.rows_used)}</td></tr>
           <tr><td>Removed</td><td className="num">{count(q.rows_dropped)}{bad.length ? ` (${bad.map(([k, n]) => `${n} ${CHECKS[k]}`).join(', ')})` : ''}</td></tr>

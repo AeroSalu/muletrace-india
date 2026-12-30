@@ -14,8 +14,8 @@ export default function Cases({ caseId, open }: { caseId: string | null; open: (
   if (!id) return <Notice>No cases yet. Open a ring or a money trail and choose “Create case”.</Notice>;
   return (
     <div className="split">
-      <nav className="panel list" aria-label="Cases"><h2>Cases</h2>
-        <ul>{list.data.map((c) => <li key={c.id}><button className={`item ${c.id === id ? 'on' : ''}`} onClick={() => open(c.id)}><b>{c.title}</b><span className="muted">{c.status} · {when(c.created_at)}</span></button></li>)}</ul></nav>
+      <nav className="panel list" aria-label="Cases"><h2>Saved cases</h2>
+        <ul>{list.data.map((c) => <li key={c.id}><button className={`item ${c.id === id ? 'on' : ''}`} onClick={() => open(c.id)}><span><b>{c.title}</b><span className="muted">{when(c.created_at)}</span><span className="flag state">{c.status}</span></span></button></li>)}</ul></nav>
       <One key={id} id={id} changed={list.reload} />
     </div>
   );
@@ -32,9 +32,9 @@ function One({ id, changed }: { id: string; changed: () => void }) {
   if (error) return <Notice kind="error">{error}</Notice>;
   if (!c) return <p className="muted">Loading case…</p>;
   return (
-    <section className="panel main">
+    <section className="panel paper">
       <header className="row wrap"><div><h2>{c.title}</h2><p className="muted">{c.id} · {c.snapshot.dataset}</p></div>
-        <div className="row">{(['pdf', 'csv', 'graph'] as const).map((k) => <button key={k} className="secondary" onClick={() => run(() => download(c.id, k), 'Download started.')}>{{ pdf: 'PDF report', csv: 'CSV', graph: 'Graph file' }[k]}</button>)}</div></header>
+        <div className="row">{(['pdf', 'csv', 'graph'] as const).map((k) => <button key={k} className={k === 'pdf' ? '' : 'secondary'} onClick={() => run(() => download(c.id, k), 'Download started.')}>{{ pdf: 'PDF report', csv: 'CSV', graph: 'Graph file' }[k]}</button>)}</div></header>
       <p className="summary">{c.snapshot.summary}</p>
       <div className="row wrap controls">
         <label>Status<select value={c.status} onChange={(e) => save({ status: e.target.value })}>{STATUSES.map((x) => <option key={x}>{x}</option>)}</select></label>

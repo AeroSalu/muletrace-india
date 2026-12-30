@@ -7,12 +7,14 @@ import Alerts from '@/components/Alerts';
 import Cases from '@/components/Cases';
 import Rules from '@/components/Rules';
 import Upload from '@/components/Upload';
-import { Notice } from '@/components/ui';
+import { Icon, Notice } from '@/components/ui';
 import { get, post, type Case, type FeedbackState, type Summary } from '@/lib/api';
 import { count } from '@/lib/format';
 
 const Rings = dynamic(() => import('@/components/Rings'), { ssr: false });
 const Trail = dynamic(() => import('@/components/Trail'), { ssr: false });
+const GROUPS = [['Investigate', ['rings', 'trail', 'alerts', 'cases']], ['Set up and check', ['rules', 'accuracy', 'data']]] as const;
+const SAFE = 'Scores show potential risk for human review. They are not proof of wrongdoing and not a probability of fraud.';
 const TABS = [['rings', 'Rings'], ['trail', 'Money trail'], ['alerts', 'Alerts'], ['cases', 'Cases'], ['rules', 'Rules'], ['accuracy', 'Accuracy'], ['data', 'Data']] as const;
 
 export default function Page() {
@@ -38,25 +40,27 @@ export default function Page() {
     try { const c = await post<Case>('/cases', { analysis_id: s!.id, ring_id: ring, txn_id: txn, hours }); setError(''); setAccount(null); go('cases', c.id); }
     catch (e) { setError((e as Error).message); }
   };
+  const closeAccount = useCallback(() => setAccount(null), []);
   const [tab, id] = route;
   const side = account && ['rings', 'trail', 'alerts'].includes(tab);
   return (
-    <>
-      <header className="top">
-        <a className="brand" href="#rings">MuleTrace <span>India</span></a>
-        <nav aria-label="Main">{TABS.map(([k, l]) => <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}>{l}</a>)}</nav>
+    <div className="app">
+      <header className="rail">
+        <a className="brand" href="#rings"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M7 16 16 8l9 8-9 8z" stroke="#d8ee8b" strokeWidth="2" fill="none" /><circle cx="7" cy="16" r="3.4" fill="#fff" /><circle cx="16" cy="8" r="3.4" fill="#ff7a62" /><circle cx="16" cy="24" r="3.4" fill="#ff7a62" /><circle cx="25" cy="16" r="4.2" fill="#d8ee8b" /></svg><span>MuleTrace<small>India</small></span></a>
+        <nav aria-label="Main">{GROUPS.map(([name, keys]) => <div key={name}><p>{name}</p>{keys.map((k) => <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}><Icon name={k} />{TABS.find((t) => t[0] === k)![1]}</a>)}</div>)}</nav>
+        <p className="safe">{SAFE}</p>
       </header>
       <main>
-        <h1 className="sr">MuleTrace India</h1>
         {error && <Notice kind="error">{error} {!s && <button className="secondary" onClick={demo}>Try again</button>}</Notice>}
         {!s && !error && <p className="muted big">Loading the demo data and checking every account…</p>}
         {s && <>
-          <dl className="facts">
-            <div><dt>Payments checked</dt><dd>{count(s.quality.rows_used)}</dd></div><div><dt>Accounts</dt><dd>{count(s.quality.accounts)}</dd></div>
-            <div><dt>Alerts</dt><dd>{count(s.alerts)}</dd></div><div><dt>Possible rings</dt><dd>{s.rings.length}</dd></div>
-            <div className="name"><dt>Data</dt><dd>{s.name}</dd></div>
-          </dl>
-          <div className={side ? 'with-side' : ''}>
+          <div className="head"><h1>{TABS.find((t) => t[0] === tab)![1]}</h1>
+            <dl className="funnel">
+              <div><dd>{count(s.quality.rows_used)}</dd><dt>Payments checked</dt></div><div><dd>{count(s.quality.accounts)}</dd><dt>Accounts</dt></div>
+              <div><dd>{count(s.alerts)}</dd><dt>Alerts</dt></div><div><dd>{s.rings.length}</dd><dt>Possible rings</dt></div>
+            </dl>
+            <p className="source"><span className="sr">Data: </span>{s.name}</p></div>
+          <div className={side ? `with-side at-${tab}` : ''}>
             <div>
               {tab === 'rings' && <Rings s={s} ringId={id} open={(x) => { setAccount(null); go('rings', x); }} account={account} onAccount={setAccount} onTrail={(t) => { setAccount(null); go('trail', t); }} onCase={makeCase} />}
               {tab === 'trail' && <Trail s={s} txn={id} open={(x) => { setAccount(null); go('trail', x); }} account={account} onAccount={setAccount} onCase={makeCase} />}
@@ -66,11 +70,11 @@ export default function Page() {
               {tab === 'accuracy' && <Accuracy aid={s.id} />}
               {tab === 'data' && <Upload s={s} onLoaded={(x) => loaded(x, 'data')} onDemo={() => { demo(); go('rings'); }} />}
             </div>
-            {side && <AccountPanel key={account} aid={s.id} account={account} onClose={() => setAccount(null)} feedback={feedback} onFeedback={setFeedback} />}
+            {side && <AccountPanel key={account} aid={s.id} account={account} onClose={closeAccount} feedback={feedback} onFeedback={setFeedback} />}
           </div>
         </>}
       </main>
-      <footer>Scores show potential risk for human review. They are not proof of wrongdoing and not a probability of fraud.</footer>
-    </>
+      <footer>{SAFE}</footer>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import type { Summary, Trace } from '@/lib/api';
 import { elapsed, percent, rupees, when } from '@/lib/format';
 import Graph, { Legend } from './Graph';
 import Timeline from './Timeline';
-import { Notice, useLoad } from './ui';
+import { Icon, Notice, useLoad } from './ui';
 
 const seconds = (iso: string) => Date.parse(`${iso}Z`) / 1000;
 
@@ -44,7 +44,7 @@ export default function Trail({ s, txn, open, account, onAccount, onCase }: {
   const most = Math.max(1, ...(t?.accounts.map((a) => a.high) ?? []));
   return (
     <div className="stack">
-      <section className="panel">
+      <section className="money">
         <div className="row wrap controls">
           <label>Reported payment
             <select value={start} onChange={(e) => open(e.target.value)}>
@@ -56,25 +56,25 @@ export default function Trail({ s, txn, open, account, onAccount, onCase }: {
             {([['report', 'When it was reported'], ['24', 'After 24 hours'], ['72', 'After 72 hours']] as const).map(([v, l]) =>
               <button key={v} disabled={v === 'report' && !report} aria-pressed={span === v} className={span === v ? 'seg on' : 'seg'} onClick={() => setSpan(v)}>{l}</button>)}
           </fieldset>
-          <button className="secondary" disabled={!t} onClick={() => onCase(report?.ring_id ?? null, start, hours)}>Create case</button>
+          <button disabled={!t} onClick={() => onCase(report?.ring_id ?? null, start, hours)}>Create case</button>
         </div>
         {error && <Notice kind="error">{error}</Notice>}
         {t && <div className="compare">
           <p className="hero"><b>{rupees(t.recoverable)}</b><span>of {rupees(t.amount)} is estimated to still be in {hold.length} {hold.length === 1 ? 'account' : 'accounts'} worth reviewing{report ? `. Reported ${elapsed(delay)} after the payment.` : '.'}</span></p>
           <dl>
             {([['Check only the first account', t.layer1, 'grey'], ['Check the top 3 on this list', t.top3, 'green']] as const).map(([l, v, c]) =>
-              <div key={l}><dt>{l}</dt><dd><i className={c} style={{ width: `${(70 * v) / t.amount}%` }} /><b>{rupees(v)}</b><span className="muted">{percent(v / t.amount)}</span></dd></div>)}
+              <div key={l}><dt>{l}</dt><dd><i className={c} style={{ width: `${(100 * v) / t.amount}%` }} /><b>{rupees(v)}</b><span>{percent(v / t.amount)}</span></dd></div>)}
           </dl>
         </div>}
       </section>
       <div className="split wide-right">
-        <section className="panel main">
-          {t ? <Graph id={key} nodes={t.nodes} edges={t.steps} victim={t.victim} selected={account} onSelect={onAccount} shown={at} holding={holding} /> : <div className="graph loading">Following the money…</div>}
+        <section className="stage trail">
           <div className="player">
-            <button disabled={!n} onClick={() => setPlay({ key, at: at >= n ? 0 : at, on: !on })}>{on ? 'Pause' : at >= n ? 'Replay' : 'Play'}</button>
+            <button className="lime" disabled={!n} onClick={() => setPlay({ key, at: at >= n ? 0 : at, on: !on })}><Icon name={on ? 'pause' : 'play'} size={18} />{on ? 'Pause' : at >= n ? 'Replay' : 'Play'}</button>
             <input type="range" min={0} max={n} value={at} aria-label="Position in the money trail" aria-valuetext={step ? `Payment ${at} of ${n}, ${elapsed(step.seconds)} after the fraud` : 'Start'} onChange={(e) => setPlay({ key, at: +e.target.value, on: false })} />
             <output>{step ? <><b>{elapsed(step.seconds)}</b> after the fraud: {step.src} sent {rupees(step.amount)} to {step.dst === 'CASH-OUT' ? 'cash' : step.dst}</> : 'Press Play to see the money move'}</output>
           </div>
+          {t ? <Graph id={key} nodes={t.nodes} edges={t.steps} victim={t.victim} selected={account} onSelect={onAccount} shown={at} holding={holding} /> : <div className="graph loading">Following the money…</div>}
           <Legend trail />
         </section>
         <section className="panel">
@@ -82,7 +82,7 @@ export default function Trail({ s, txn, open, account, onAccount, onCase }: {
           <p className="muted small">Largest estimated amount still present, first. The thin line is the range from three standard ways of tracing mixed money. Amounts under 1% of the payment are left out.</p>
           <ol className="holders">{hold.map((a) => (
             <li key={a.account_id}><button className={`item ${account === a.account_id ? 'on' : ''}`} onClick={() => onAccount(a.account_id)}>
-              <span className="row"><b>{a.rank}. {a.account_id}</b><b>{rupees(a.mid)}</b></span>
+              <span className="rank">{a.rank}</span><span className="row"><b>{a.account_id}</b><b>{rupees(a.mid)}</b></span>
               <span className="range" title={`${rupees(a.low)} to ${rupees(a.high)}`}><i className="bar" style={{ width: `${(100 * a.mid) / most}%` }} /><i className="line" style={{ left: `${(100 * a.low) / most}%`, width: `${(100 * (a.high - a.low)) / most}%` }} /></span>
               <span className="muted small">{rupees(a.low)} to {rupees(a.high)} · step {a.hop} · score {a.score}</span>
             </button></li>))}</ol>
