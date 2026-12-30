@@ -8,3 +8,5 @@ services:
     envVars:
       - key: DATABASE_URL   # paste the Neon connection string in the Render dashboard, never in this file
         sync: false
+      - key: MAX_PAYMENTS   # smaller files on the free plan, which has 512 MB of memory
+        value: "100000"

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 from dataclasses import dataclass, field
 
 import pandas as pd
 
 CASH = "CASH-OUT"
-MAX_ROWS = 300_000
+MAX_ROWS = int(os.environ.get("MAX_PAYMENTS") or 300_000)
 ALIASES = {
     "txn_id": ["txn_id", "transaction_id", "transfer_id", "tx_id", "id", "utr", "edge_id"],
     "src": ["src", "source", "from", "sender", "from_account", "sender_id", "src_account", "source_account", "sender_account",

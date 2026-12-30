@@ -14,7 +14,7 @@ Built by Team Envisioners for GDG DIT × Incursion 2027, Track 2 (Firewall Zero)
 |---|---|
 | Load | Upload CSV or JSON. The app checks columns, times, amounts and duplicates, and reports every row it removes. |
 | Find rings | Linked accounts are grouped, with the reason for each link: shared source, shared destination, shared device, money loop or close timing. |
-| Follow the money | Replay a reported payment hop by hop and see what each account is estimated to still hold. |
+| Follow the money | Replay a reported payment hop by hop and see what each account is estimated to still hold. A chart shows how quickly the money leaves the first account. |
 | Decide | Accounts are ranked by money still present, with a low to high range. Accounts that look ordinary are marked "notify only". |
 | Explain | Every score is a list of reasons with points, including reasons that lower it. The "Cleared" list shows honest accounts that looked unusual but were not flagged. |
 | Act | Save a case, add notes and export PDF, CSV or GraphML. |
@@ -35,6 +35,16 @@ Measured on 12 synthetic datasets (2,27,738 payments, 868 mule accounts) that we
 - **Hard case:** when mules keep back 22 to 45% of the money and wait 6 to 22 hours at each step, recall falls to 59.6% and 124 of 168 rings are found.
 
 We generated this data ourselves, so expect lower numbers on real bank data. The simple rule flags an account that sends on 80% of a ₹10,000+ credit within an hour, or deals with 8 or more accounts in a day. Reproduce the table with `python -m muletrace.evaluate` (about 20 seconds). How the data was made and split is in [docs/DATA.md](docs/DATA.md).
+
+## Speed
+
+One run on a laptop, using synthetic files. Reproduce it with `python -m muletrace.benchmark`.
+
+| Payments | Accounts | Load and check | Score and find rings |
+|---|---|---|---|
+| 18,777 | 1,031 | 0.1 s | 0.2 s |
+| 94,786 | 5,066 | 0.3 s | 0.8 s |
+| 2,73,785 | 14,624 | 1.0 s | 2.5 s |
 
 ## Run it
 
@@ -63,6 +73,8 @@ Open http://localhost:8000. The demo data loads by itself. API docs are at http:
 With Docker: `docker build -t muletrace . && docker run -p 8000:8000 muletrace`
 
 **Database.** Cases are saved in a local SQLite file by default. To use PostgreSQL (for example Neon), set the `DATABASE_URL` environment variable.
+
+**File size limit.** Set `MAX_PAYMENTS` to change the largest file accepted. The free-hosting blueprint in `render.yaml` uses 1,00,000 to stay within 512 MB of memory.
 
 **Tests.** `pip install -r requirements-dev.txt`, then `python -m pytest` in `backend`.
 
@@ -104,7 +116,7 @@ flowchart LR
 
 | Folder | Contents |
 |---|---|
-| `backend/muletrace` | `ingest` (files), `detect` (scores), `rings`, `trace`, `generator` (test data), `evaluate`, `store`, `exports`, `app` (API) |
+| `backend/muletrace` | `ingest` (files), `detect` (scores), `rings`, `trace`, `generator` (test data), `evaluate`, `benchmark`, `store`, `exports`, `app` (API) |
 | `frontend` | Next.js and TypeScript screens |
 | `docs` | Project details, data notes and evaluation results |
 
@@ -113,5 +125,5 @@ flowchart LR
 - Tested on synthetic data only. The rules and points are starting values.
 - It scores a whole file at once. It is not connected to live bank or UPI systems.
 - Balances are estimates. When a file has no opening balances, the smallest possible balance is assumed.
-- The largest file accepted is 3,00,000 payments or 25 MB.
+- The largest file accepted is 3,00,000 payments (1,00,000 on the free-hosting setup) or 25 MB. The server keeps up to 3,00,000 uploaded payments in memory and drops the oldest file first.
 - There are no user accounts. A random id in the browser keeps each visitor's cases apart, so do not store real customer data.

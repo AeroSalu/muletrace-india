@@ -12,6 +12,7 @@ from muletrace import generator, ingest  # noqa: E402
 from muletrace.app import app  # noqa: E402
 from muletrace.detect import Config, band, rupees, score_all  # noqa: E402
 from muletrace.rings import find_rings  # noqa: E402
+from muletrace.service import Analysis, Library  # noqa: E402
 from muletrace.trace import trace  # noqa: E402
 
 H = {"X-Workspace": "test-workspace-0001"}
@@ -43,6 +44,34 @@ def test_deck_example_money_left(deck):
     assert {r["account_id"]: r["mid"] for r in t["accounts"]} == dict(X=33000, D=26000, E=10000, A=5000, B=4000, C=2000)
     assert t["cash"] == 20000 and t["recoverable"] == 80000 and t["top3"] == 69000
     assert [r["account_id"] for r in t["accounts"]][:3] == ["X", "D", "E"]
+
+
+def test_timeline_matches_the_trace():
+    ds = ingest.build("x", **generator.generate(7))
+    a = Analysis("x", ds)
+    tid = ds.reports.txn_id.iloc[0]
+    points = a.timeline(tid)["points"]
+    assert [p["hours"] for p in points][-2:] == [24, 72]
+    for p in points[2:]:
+        t = a.trace(tid, p["hours"])
+        assert (p["first"], p["top3"], p["recoverable"], p["cash"]) == (t["layer1"], t["top3"], t["recoverable"], t["cash"])
+        assert p["top3"] <= p["recoverable"] <= t["amount"] + 1
+
+
+def test_memory_guard_keeps_the_demo_and_the_newest_file():
+    lib = Library(keep=12, max_payments=5)
+    make = lambda k, n: Analysis(k, ingest.build(k, frame([("A", "B", 10, m) for m in range(n)])))  # noqa: E731
+    for k, n in (("demo", 9), ("old", 3), ("mid", 2), ("new", 3)):
+        lib.put(make(k, n))
+    assert list(lib.items) == ["demo", "mid", "new"]
+    lib.put(make("big", 8))  # larger than the limit by itself, but still usable
+    assert list(lib.items) == ["demo", "big"]
+
+
+def test_too_many_payments_are_refused(monkeypatch):
+    monkeypatch.setattr(ingest, "MAX_ROWS", 2)
+    with pytest.raises(ingest.DataError, match="accepts up to 2"):
+        ingest.build("x", frame([("A", "B", 10, m) for m in range(3)]))
 
 
 def test_deck_example_ring_excludes_victim(deck):
@@ -119,6 +148,9 @@ def test_api_case_flow(client):
     assert client.get(f"/api/analyses/demo/rings/{ring['ring_id']}").json()["nodes"]
     t = client.get(f"/api/analyses/demo/trace/{ring['start_txn']}").json()
     assert t["accounts"] and t["steps"][0]["holding"]
+    line = client.get(f"/api/analyses/demo/trace/{ring['start_txn']}/timeline").json()
+    assert len(line["points"]) == 9 and line["points"][-1]["top3"] == t["top3"]
+    assert client.get("/api/analyses/demo/trace/nope/timeline").status_code == 404
     acc = client.get("/api/analyses/demo/alerts").json()[0]["account_id"]
     assert client.get(f"/api/analyses/demo/accounts/{acc}").json()["signals"]
     c = client.post("/api/cases", headers=H, json=dict(analysis_id="demo", ring_id=ring["ring_id"], txn_id=ring["start_txn"]))

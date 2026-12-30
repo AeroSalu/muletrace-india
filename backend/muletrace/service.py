@@ -15,6 +15,7 @@ from .trace import trace
 
 LIMITS = dict(pass_ratio=(0.5, 0.99), fast_minutes=(1, 120), split_full=(4, 30), alert_score=(30, 80), w_pass=(0, 50), w_shape=(0, 40), w_loop=(0, 40),
               w_device=(0, 40), w_history=(0, 30), w_network=(0, 50))
+CHECKPOINTS = (5 / 60, 0.25, 0.5, 1, 2, 4, 8, 24, 72)  # hours after the payment, for the money-over-time chart
 WEIGHT_OF = dict(pass_through="w_pass", shape="w_shape", loop="w_loop", shared_device="w_device", history="w_history", network="w_network")
 
 
@@ -123,6 +124,15 @@ class Analysis:
         del t["hop_of"]
         return t
 
+    def timeline(self, tid: str) -> dict:
+        """Where the reported money is at each checkpoint: still in the first account, and in the top three on the review list at that moment."""
+        loss = self.ix.amt[self.ix.by_id[tid]]
+        points = []
+        for h in CHECKPOINTS:
+            t = trace(self.ix, tid, self.scores, h, min_amount=max(100, 0.01 * loss))
+            points.append(dict(hours=h, first=t["layer1"], top3=t["top3"], recoverable=t["recoverable"], cash=t["cash"]))
+        return dict(txn_id=tid, amount=loss, points=points)
+
     # ---- cases
     def snapshot(self, ring_id: str | None, txn_id: str | None, hours: float = 72) -> dict:
         ring = self.ring(ring_id) if ring_id else None
@@ -197,18 +207,27 @@ def suggest(cfg: Config, rows: list[dict]) -> list[dict]:
 
 
 class Library:
-    """Loaded datasets, newest kept in memory. The demo is rebuilt from its seed whenever it is needed."""
+    """Loaded datasets, newest kept in memory. The demo is rebuilt from its seed whenever it is needed.
 
-    def __init__(self, keep: int = 12):
+    Both the number of datasets and their total payments are limited, so a small server does not run out of memory.
+    """
+
+    def __init__(self, keep: int = 12, max_payments: int = 300_000):
         self.items: OrderedDict[str, Analysis] = OrderedDict()
-        self.keep, self.lock = keep, threading.RLock()
+        self.keep, self.max_payments, self.lock = keep, max_payments, threading.RLock()
+
+    def _full(self) -> bool:
+        return len(self.items) > self.keep or sum(len(a.ix.id) for k, a in self.items.items() if k != "demo") > self.max_payments
 
     def put(self, a: Analysis) -> Analysis:
         with self.lock:
             self.items[a.key] = a
             self.items.move_to_end(a.key)
-            while len(self.items) > self.keep:
-                self.items.pop(next(k for k in self.items if k != "demo"))
+            while self._full():
+                oldest = next((k for k in self.items if k not in ("demo", a.key)), None)
+                if oldest is None:
+                    break
+                self.items.pop(oldest)
         return a
 
     def get(self, key: str) -> Analysis | None:

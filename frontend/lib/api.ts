@@ -32,6 +32,7 @@ export type Trace = {
   txn_id: string; victim: string; amount: number; start: string; hours: number; steps: Step[]; accounts: Holder[]; cash: number; recoverable: number;
   top3: number; layer1: number; hops: number; nodes: GNode[];
 };
+export type Timeline = { txn_id: string; amount: number; points: { hours: number; first: number; top3: number; recoverable: number; cash: number }[] };
 export type CaseRow = { id: string; title: string; status: string; notes: string; created_at: string; updated_at: string; accounts: number; recoverable: number | null };
 export type Case = Omit<CaseRow, 'accounts' | 'recoverable'> & {
   snapshot: { dataset: string; summary: string; accounts: { account_id: string; score: number; band: Band; signals: Signal[]; context: Check[] }[]; transactions: Txn[]; trace: Trace | null };

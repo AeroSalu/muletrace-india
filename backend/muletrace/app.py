@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -21,6 +22,7 @@ from .store import STATUSES, VERDICTS, Store
 MAX_BYTES = 25 * 1024 * 1024
 ROOT = Path(__file__).resolve().parents[2]
 library = Library()
+scoring = threading.Lock()  # one file is scored at a time, which keeps memory use predictable
 
 
 @asynccontextmanager
@@ -77,7 +79,8 @@ def upload(files: Annotated[list[UploadFile], File()]):
             raise HTTPException(413, "The files are larger than 25 MB in total.")
         raw[f.filename or "file.csv"] = body
     name = ", ".join(raw)[:80]
-    return library.put(Analysis(secrets.token_urlsafe(12), ingest.from_uploads(name, raw))).summary()
+    with scoring:
+        return library.put(Analysis(secrets.token_urlsafe(12), ingest.from_uploads(name, raw))).summary()
 
 
 @app.get("/api/analyses/{aid}")
@@ -124,10 +127,19 @@ def money_trace(a: A, txn_id: str, hours: Annotated[float, Query(ge=0.05, le=720
         raise HTTPException(404, "Payment not found.") from None
 
 
+@app.get("/api/analyses/{aid}/trace/{txn_id}/timeline")
+def money_timeline(a: A, txn_id: str):
+    try:
+        return a.timeline(txn_id)
+    except KeyError:
+        raise HTTPException(404, "Payment not found.") from None
+
+
 @app.post("/api/analyses/{aid}/settings")
 def settings(a: A, new: dict[str, float]):
     """Rescore the same data with different rules. The original analysis is left as it was."""
-    return library.put(Analysis(secrets.token_urlsafe(12), a.ds, change_settings(a.cfg, new))).summary()
+    with scoring:
+        return library.put(Analysis(secrets.token_urlsafe(12), a.ds, change_settings(a.cfg, new))).summary()
 
 
 class Feedback(BaseModel):

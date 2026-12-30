@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Summary, Trace } from '@/lib/api';
 import { elapsed, percent, rupees, when } from '@/lib/format';
 import Graph, { Legend } from './Graph';
+import Timeline from './Timeline';
 import { Notice, useLoad } from './ui';
 
 const seconds = (iso: string) => Date.parse(`${iso}Z`) / 1000;
@@ -91,6 +92,7 @@ export default function Trail({ s, txn, open, account, onAccount, onCase }: {
           {t && <p className="row total"><span>Already withdrawn as cash</span><b>{rupees(t.cash)}</b></p>}
         </section>
       </div>
+      <Timeline key={`${s.id}:${start}`} aid={s.id} txn={start} delay={delay} />
     </div>
   );
 }

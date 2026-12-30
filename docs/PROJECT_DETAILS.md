@@ -23,6 +23,7 @@ Stolen money is split and passed through several accounts within minutes. Lookin
 - CSV and JSON upload with a data-quality report
 - Ring discovery with the reason for every link
 - Money-trail replay, with the position when reported, after 24 hours and after 72 hours
+- Money-over-time chart: how fast the money leaves the first account, next to our top 3
 - Explainable 0 to 100 score with points for and against
 - Case workspace with status and notes, and PDF, CSV and GraphML export
 - Adjustable rules, with suggestions from analyst feedback
@@ -43,7 +44,7 @@ Stolen money is split and passed through several accounts within minutes. Lookin
 
 - **Functionality:** the full path from file upload to exported case works, with automated tests.
 - **Technical implementation:** 99.7% precision and 84.9% recall on synthetic data kept apart from tuning, with 166 of 168 rings found.
-- **Scalability:** one demo file of 18,951 payments is scored in under a second on a laptop. For national volumes, the per-account checks can run on separate machines because each account is scored from its own payments first.
+- **Scalability:** a file of 2,73,785 payments is loaded and scored in about 4 seconds on a laptop, and the 18,951-payment demo in under a second. For national volumes, the per-account checks can run on separate machines because each account is scored from its own payments first.
 - **Feasibility:** it needs only a payments file, and works without device data (82.3% recall).
 - **Impact:** it points the first calls at the accounts where money can still be saved.
 
