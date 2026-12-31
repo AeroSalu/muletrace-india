@@ -71,7 +71,7 @@ function App({ me, onMe, onLeave }: { me: Me; onMe: (m: Me) => void; onLeave: ()
   return (
     <div className="app">
       <header className="rail">
-        <a className="brand" href="#rings"><Logo /><span>MuleTrace<small>India</small></span></a>
+        <a className="brand" href="#rings"><Logo /><span>MuleTrace India</span></a>
         <nav aria-label="Main">{GROUPS.map(([name, keys]) => <div key={name}><p>{name}</p>{keys.filter((k) => k !== 'team' || me.can.includes('team.manage')).map((k) => <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}><Icon name={k} />{TABS.find((t) => t[0] === k)![1]}</a>)}</div>)}</nav>
         <p className="safe">{SAFE}</p>
         <div className="me">

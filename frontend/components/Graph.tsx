@@ -11,12 +11,12 @@ type Props = {
 };
 type Point = { x: number; y: number };
 
-const FONT = 'Anek Latin Variable, Segoe UI, sans-serif'; // the graph library rejects single quotes in font names
-const STAGE = '#06382f', PALE = '#eaf5ef', LIME = '#d8ee8b', LINE = '#4f8576', PAD = 34;
+const FONT = 'Geist, Segoe UI, sans-serif'; // the graph library rejects single quotes in font names
+const STAGE = '#0d0f13', PALE = '#eef1f7', LIME = '#7ea6ff', LINE = '#4b5567', PAD = 34;
 const svg = (body: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">${body}</svg>`)}`;
-const number = (n: number) => svg(`<text x="24" y="31" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="19" fill="#0b211c">${n}</text>`);
-const PERSON = svg('<g fill="none" stroke="#0b211c" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="18" r="6"/><path d="M13 35c2-7 20-7 22 0"/></g>');
-const NOTE = svg('<g fill="none" stroke="#0b211c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15h12M18 21h12M19 15c9 0 9 11 0 11l9 8"/></g>');
+const number = (n: number) => svg(`<text x="24" y="31" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="19" fill="#0b0d12">${n}</text>`);
+const PERSON = svg('<g fill="none" stroke="#0b0d12" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="18" r="6"/><path d="M13 35c2-7 20-7 22 0"/></g>');
+const NOTE = svg('<g fill="none" stroke="#0b0d12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15h12M18 21h12M19 15c9 0 9 11 0 11l9 8"/></g>');
 
 /** Left to right by the order in which money first reached each account. */
 function positions(nodes: GNode[], edges: Txn[], small: boolean) {
@@ -59,7 +59,7 @@ export default function Graph({ id, nodes, edges, victim, selected, onSelect, sh
   useEffect(() => {
     let live = true;
     const go = () => { if (live) setReady(true); };
-    Promise.all([500, 700].map((w) => document.fonts.load(`${w} 15px 'Anek Latin Variable'`, 'AC₹1'))).then(go, go);
+    Promise.all([500, 700].map((w) => document.fonts.load(`${w} 15px 'Geist'`, 'AC₹1'))).then(go, go);
     const late = setTimeout(go, 1500);
     return () => { live = false; clearTimeout(late); };
   }, []);
@@ -85,12 +85,12 @@ export default function Graph({ id, nodes, edges, victim, selected, onSelect, sh
       container: box.current, elements, layout: { name: 'preset', fit: true, padding: small ? 14 : PAD }, minZoom: 0.25, maxZoom: 2.5, wheelSensitivity: 0.25,
       style: [
         { selector: 'node', style: { 'background-color': 'data(fill)', 'background-image': 'data(face)', 'background-fit': 'contain', 'border-width': 0, width: 'data(size)', height: 'data(size)', label: 'data(label)', 'font-size': 15, 'font-weight': 500, 'font-family': FONT, color: PALE, 'text-valign': 'bottom', 'text-margin-y': 6, 'text-wrap': 'wrap', 'text-background-color': STAGE, 'text-background-opacity': 0.8, 'text-background-padding': '2px', 'text-background-shape': 'roundrectangle', 'transition-property': 'width, height, border-width, opacity', 'transition-duration': 350 } },
-        { selector: 'node.outside', style: { 'background-opacity': 0, 'background-image': 'none', 'border-width': 2, 'border-style': 'dashed', 'border-color': '#8fb8aa', width: 32, height: 32, 'font-size': 13, color: '#a9cbbf' } },
+        { selector: 'node.outside', style: { 'background-opacity': 0, 'background-image': 'none', 'border-width': 2, 'border-style': 'dashed', 'border-color': '#7c879b', width: 32, height: 32, 'font-size': 13, color: '#a3adbf' } },
         { selector: 'node.victim', style: { shape: 'round-diamond', 'background-color': '#ffffff', width: 60, height: 60 } },
         { selector: 'node.cash', style: { shape: 'round-rectangle', 'background-color': '#ffffff', width: 54, height: 38 } },
         { selector: 'node.holds', style: { 'border-width': 5, 'border-color': LIME, color: LIME, 'font-weight': 700, 'font-size': 16 } },
         { selector: 'node.chosen', style: { 'overlay-color': '#ffffff', 'overlay-opacity': 0.24, 'overlay-padding': 10 } },
-        { selector: 'edge', style: { width: 'data(w)', 'line-color': LINE, 'target-arrow-color': LINE, 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', label: 'data(label)', 'font-size': 14, 'font-weight': 500, 'font-family': FONT, color: '#cfe5db', 'text-background-color': STAGE, 'text-background-opacity': 0.9, 'text-background-padding': '3px', 'text-background-shape': 'roundrectangle' } },
+        { selector: 'edge', style: { width: 'data(w)', 'line-color': LINE, 'target-arrow-color': LINE, 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', label: 'data(label)', 'font-size': 14, 'font-weight': 500, 'font-family': FONT, color: '#c9d1de', 'text-background-color': STAGE, 'text-background-opacity': 0.9, 'text-background-padding': '3px', 'text-background-shape': 'roundrectangle' } },
         ...(small ? [{ selector: 'edge', style: { 'text-opacity': 0 } }] : []),
         { selector: 'edge.now', style: { 'text-opacity': 1, 'line-color': LIME, 'target-arrow-color': LIME, color: LIME, 'font-weight': 700, 'font-size': 16, 'z-index': 9 } },
         { selector: '.later', style: { opacity: 0.1, 'text-opacity': 0 } },

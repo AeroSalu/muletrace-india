@@ -18,5 +18,5 @@ export function elapsed(sec: number): string {
   const h = Math.floor(m / 60);
   return h < 48 ? `${h} h ${m % 60} min` : `${Math.floor(h / 24)} d ${h % 24} h`;
 }
-export const BAND_FILL: Record<Band, string> = { Low: '#b7cdc4', Review: '#f5dc7d', Elevated: '#ffab4a', High: '#ff7a62' };
+export const BAND_FILL: Record<Band, string> = { Low: '#b9c3d3', Review: '#ffd84d', Elevated: '#ffa133', High: '#ff5a45' };
 export const bandOf = (s: number): Band => (s >= 80 ? 'High' : s >= 60 ? 'Elevated' : s >= 30 ? 'Review' : 'Low');
