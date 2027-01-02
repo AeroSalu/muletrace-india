@@ -4,6 +4,8 @@ Finds groups of linked "mule" accounts in payment data, then follows a reported 
 
 **Live demo:** https://muletrace-india.onrender.com (free hosting, so the first load may take up to a minute). Pick a role under **Try the demo**. No account is needed.
 
+**Full guide:** [MuleTrace Project Guide](docs/MuleTrace_Project_Guide.docx) (Word, 38 pages) explains every feature, algorithm and file.
+
 Built by Team Envisioners for GDG DIT × Incursion 2027, Track 2 (Firewall Zero), problem FZ-2.
 
 ![The money trail for one reported payment](docs/trail.jpg)
@@ -158,7 +160,7 @@ flowchart LR
 |---|---|
 | `backend/muletrace` | `ingest` (files), `detect` (scores), `rings`, `trace`, `generator` (test data), `evaluate`, `benchmark`, `store`, `exports`, `accounts` (sign-in, roles, activity), `guard` (browser protections), `app` (API) |
 | `frontend` | Next.js and TypeScript screens |
-| `docs` | Project details, data notes and evaluation results |
+| `docs` | Project guide (Word), project details, data notes and evaluation results |
 
 ## Limits
 
